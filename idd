@@ -1,0 +1,179 @@
+import asyncio
+from aiogram import Bot, Dispatcher, F
+from aiogram.enums import ParseMode
+from aiogram.filters import CommandStart
+from aiogram.types import (
+    Message,
+    CallbackQuery,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton
+)
+from aiogram.client.default import DefaultBotProperties
+
+TOKEN = "8851221868:AAEPBttm9VYlTkV13h2JL0bJI3pMzZ77VZU"
+
+bot = Bot(
+    token=TOKEN,
+    default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+)
+
+dp = Dispatcher()
+
+# Хранилище пользователей
+# True = прошёл модерацию
+approved_users = set()
+
+# Временное хранение анкет
+user_forms = {}
+
+
+def form_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Отправить",
+                    callback_data="send_form"
+                ),
+                InlineKeyboardButton(
+                    text="Заново",
+                    callback_data="restart_form"
+                )
+            ]
+        ]
+    )
+
+
+def main_menu():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="• Профиль •",
+                    callback_data="profile"
+                ),
+                InlineKeyboardButton(
+                    text="• Зеркало •",
+                    callback_data="mirror"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="• Помощь •",
+                    callback_data="help"
+                ),
+                InlineKeyboardButton(
+                    text="• Чаты •",
+                    callback_data="chats"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="• Настройки •",
+                    callback_data="settings"
+                )
+            ]
+        ]
+    )
+
+
+WELCOME_TEXT = """
+Добро пожаловать в UDD team!
+
+Для вступления заполните форму ниже:
+
+• Опыт работы.
+• Откуда узнали о нас?
+• Какое время уделяете работе?
+"""
+
+
+@dp.message(CommandStart())
+async def start_handler(message: Message):
+    user_id = message.from_user.id
+
+    # Если пользователь уже прошёл модерацию
+    if user_id in approved_users:
+        await message.answer(
+            "• Главное меню •",
+            reply_markup=main_menu()
+        )
+        return
+
+    # Если новый пользователь
+    await message.answer(WELCOME_TEXT)
+
+
+@dp.message()
+async def form_handler(message: Message):
+    user_id = message.from_user.id
+
+    # Игнорируем сообщения от уже одобренных пользователей
+    if user_id in approved_users:
+        return
+
+    user_forms[user_id] = message.text
+
+    text = f"""
+Ваша заявка выглядит так:
+
+• {message.text}
+
+Всё верно?
+"""
+
+    await message.answer(
+        text,
+        reply_markup=form_keyboard()
+    )
+
+
+@dp.callback_query(F.data == "restart_form")
+async def restart_form(callback: CallbackQuery):
+    await callback.message.edit_text(WELCOME_TEXT)
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "send_form")
+async def send_form(callback: CallbackQuery):
+    user_id = callback.from_user.id
+
+    await callback.answer("Заявка отправлена!")
+
+    # Ожидание 5 секунд
+    await asyncio.sleep(5)
+
+    # Пользователь считается прошедшим модерацию
+    approved_users.add(user_id)
+
+    await callback.message.answer(
+        "• Главное меню •",
+        reply_markup=main_menu()
+    )
+
+
+# Обработка кнопок меню
+@dp.callback_query()
+async def menu_callbacks(callback: CallbackQuery):
+    data = callback.data
+
+    texts = {
+        "profile": "Вы открыли профиль.",
+        "mirror": "Вы открыли зеркало.",
+        "help": "Раздел помощи.",
+        "chats": "Список чатов.",
+        "settings": "Настройки профиля."
+    }
+
+    if data in texts:
+        await callback.answer()
+        await callback.message.answer(texts[data])
+
+
+async def main():
+    print("Бот запущен...")
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
