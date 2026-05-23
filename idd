@@ -10,6 +10,10 @@ from aiogram.types import (
 )
 from aiogram.client.default import DefaultBotProperties
 
+# =========================
+# ТОКЕН БОТА
+# =========================
+
 TOKEN = "8851221868:AAEPBttm9VYlTkV13h2JL0bJI3pMzZ77VZU"
 
 bot = Bot(
@@ -19,14 +23,19 @@ bot = Bot(
 
 dp = Dispatcher()
 
+# =========================
+# БАЗА ДАННЫХ В ПАМЯТИ
+# =========================
+
 # Пользователи прошедшие модерацию
 approved_users = set()
 
-# Временное хранение анкет
+# Анкеты пользователей
 user_forms = {}
 
-
-# ---------------- КНОПКИ ----------------
+# =========================
+# КНОПКИ
+# =========================
 
 def form_keyboard():
     return InlineKeyboardMarkup(
@@ -83,7 +92,7 @@ def profile_keyboard():
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="•Назад•",
+                    text="• Назад •",
                     callback_data="back_to_menu"
                 )
             ]
@@ -91,7 +100,9 @@ def profile_keyboard():
     )
 
 
-# ---------------- ТЕКСТЫ ----------------
+# =========================
+# ТЕКСТЫ
+# =========================
 
 WELCOME_TEXT = """
 Добро пожаловать в UDD team!
@@ -103,8 +114,9 @@ WELCOME_TEXT = """
 • Какое время уделяете работе?
 """
 
-
-# ---------------- START ----------------
+# =========================
+# /START
+# =========================
 
 @dp.message(CommandStart())
 async def start_handler(message: Message):
@@ -122,7 +134,9 @@ async def start_handler(message: Message):
     await message.answer(WELCOME_TEXT)
 
 
-# ---------------- АНКЕТА ----------------
+# =========================
+# АНКЕТА
+# =========================
 
 @dp.message()
 async def form_handler(message: Message):
@@ -132,9 +146,10 @@ async def form_handler(message: Message):
     if user_id in approved_users:
         return
 
+    # Сохраняем анкету
     user_forms[user_id] = message.text
 
-    text = f"""
+    form_text = f"""
 Ваша заявка выглядит так:
 
 • {message.text}
@@ -143,23 +158,30 @@ async def form_handler(message: Message):
 """
 
     await message.answer(
-        text,
+        form_text,
         reply_markup=form_keyboard()
     )
 
 
-# ---------------- ЗАНОВО ----------------
+# =========================
+# ЗАНОВО
+# =========================
 
 @dp.callback_query(F.data == "restart_form")
 async def restart_form(callback: CallbackQuery):
+
+    # Удаляем сообщение с заявкой
     await callback.message.delete()
 
+    # Отправляем форму заново
     await callback.message.answer(WELCOME_TEXT)
 
     await callback.answer()
 
 
-# ---------------- ОТПРАВИТЬ ----------------
+# =========================
+# ОТПРАВИТЬ
+# =========================
 
 @dp.callback_query(F.data == "send_form")
 async def send_form(callback: CallbackQuery):
@@ -173,7 +195,7 @@ async def send_form(callback: CallbackQuery):
     # Ждём 5 секунд
     await asyncio.sleep(5)
 
-    # Добавляем пользователя в список прошедших модерацию
+    # Добавляем пользователя в модерацию
     approved_users.add(user_id)
 
     # Отправляем главное меню
@@ -183,7 +205,9 @@ async def send_form(callback: CallbackQuery):
     )
 
 
-# ---------------- ПРОФИЛЬ ----------------
+# =========================
+# ПРОФИЛЬ
+# =========================
 
 @dp.callback_query(F.data == "profile")
 async def profile_handler(callback: CallbackQuery):
@@ -193,7 +217,8 @@ async def profile_handler(callback: CallbackQuery):
     await callback.message.delete()
 
     profile_text = f"""
-• Ваш профиль •
+Ваш профиль:
+___________________
 
 • Профиты - 0
 
@@ -211,7 +236,9 @@ async def profile_handler(callback: CallbackQuery):
     await callback.answer()
 
 
-# ---------------- НАЗАД В МЕНЮ ----------------
+# =========================
+# НАЗАД В МЕНЮ
+# =========================
 
 @dp.callback_query(F.data == "back_to_menu")
 async def back_to_menu(callback: CallbackQuery):
@@ -228,50 +255,68 @@ async def back_to_menu(callback: CallbackQuery):
     await callback.answer()
 
 
-# ---------------- ЗЕРКАЛО ----------------
+# =========================
+# ЗЕРКАЛО
+# =========================
 
 @dp.callback_query(F.data == "mirror")
 async def mirror_handler(callback: CallbackQuery):
-    await callback.answer(
-        "Раздел зеркало пока недоступен.",
-        show_alert=True
+
+    await callback.answer()
+
+    await callback.message.answer(
+        "Раздел зеркало пока недоступен."
     )
 
 
-# ---------------- ПОМОЩЬ ----------------
+# =========================
+# ПОМОЩЬ
+# =========================
 
 @dp.callback_query(F.data == "help")
 async def help_handler(callback: CallbackQuery):
-    await callback.answer(
-        "Раздел помощи пока недоступен.",
-        show_alert=True
+
+    await callback.answer()
+
+    await callback.message.answer(
+        "Раздел помощи пока недоступен."
     )
 
 
-# ---------------- ЧАТЫ ----------------
+# =========================
+# ЧАТЫ
+# =========================
 
 @dp.callback_query(F.data == "chats")
 async def chats_handler(callback: CallbackQuery):
-    await callback.answer(
-        "Раздел чатов пока недоступен.",
-        show_alert=True
+
+    await callback.answer()
+
+    await callback.message.answer(
+        "Раздел чатов пока недоступен."
     )
 
 
-# ---------------- НАСТРОЙКИ ----------------
+# =========================
+# НАСТРОЙКИ
+# =========================
 
 @dp.callback_query(F.data == "settings")
 async def settings_handler(callback: CallbackQuery):
-    await callback.answer(
-        "Раздел настроек пока недоступен.",
-        show_alert=True
+
+    await callback.answer()
+
+    await callback.message.answer(
+        "Раздел настроек пока недоступен."
     )
 
 
-# ---------------- ЗАПУСК ----------------
+# =========================
+# ЗАПУСК БОТА
+# =========================
 
 async def main():
-    print("Бот запущен...")
+    print("Бот запущен!")
     await dp.start_polling(bot)
 
 
